@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso | FOOD4FUTURE</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Georgia, serif;
+            background: #f1f0e9;
+            color: #35443a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+        }
+
+        .contenedor {
+            background: #fffefa;
+            width: 100%;
+            max-width: 500px;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px #00000012;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #354c3d;
+        }
+
+        .subtitulo {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #777;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #c9cec5;
+            border-radius: 7px;
+            font-size: 16px;
+            background: white;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 7px;
+            background: #536d59;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #354c3d;
+        }
+
+        .secundario {
+            background: #899789;
+        }
+
+        .mensaje {
+            margin-top: 18px;
+            text-align: center;
+            line-height: 1.5;
+            color: #536d59;
+        }
+
+        .oculto {
+            display: none;
+        }
+
+        .campana {
+            background: #f1f0e9;
+            padding: 13px;
+            margin-top: 10px;
+            border-radius: 7px;
+            overflow-wrap: anywhere;
+        }
+
+        .volver {
+            display: block;
+            text-align: center;
+            margin-top: 25px;
+            color: #536d59;
+        }
+
+        @media(max-width: 450px) {
+            .contenedor {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+    <h1>FOOD4FUTURE</h1>
+    <p class="subtitulo">Juntos podemos hacer un cambio</p>
+
+    <div id="formulario">
+        <h2>Crear cuenta o iniciar sesión</h2>
+
+        <label for="correo">Correo electrónico</label>
+        <input
+            type="email"
+            id="correo"
+            placeholder="ejemplo@correo.com"
+        >
+
+        <label for="contrasena">Contraseña</label>
+        <input
+            type="password"
+            id="contrasena"
+            placeholder="Mínimo 6 caracteres"
+        >
+
+        <button onclick="registrar()">Crear cuenta</button>
+
+        <button class="secundario" onclick="entrar()">
+            Iniciar sesión
+        </button>
+
+        <p id="mensaje" class="mensaje"></p>
+    </div>
+
+    <div id="panel" class="oculto">
+
+        <h2>¡Bienvenido!</h2>
+        <p>Ya puedes guardar tus propuestas.</p>
+
+        <label for="propuesta">Escribe tu propuesta</label>
+
+        <input
+            type="text"
+            id="propuesta"
+            maxlength="200"
+            placeholder="Escribe una propuesta..."
+        >
+
+        <button onclick="guardarCampana()">
+            Guardar propuesta
+        </button>
+
+        <h2 style="margin-top:30px;">Mis propuestas</h2>
+
+        <div id="listaCampanas">
+            <p class="mensaje">Cargando propuestas...</p>
+        </div>
+
+        <button class="secundario" onclick="salir()">
+            Cerrar sesión
+        </button>
+
+        <p id="mensajePanel" class="mensaje"></p>
+    </div>
+
+    <a href="./index.html" class="volver">Volver al inicio</a>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    // CONEXIÓN CON SUPABASE
+
+    const SUPABASE_URL =
+        "https://xmuctehcyxnxpxzmrmgq.supabase.co";
+
+    const SUPABASE_ANON_KEY =
+        "sb_publishable_0b6ek5SdQTMUSrQIbueKTQ_K5Mpgcyl";
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_ANON_KEY
+    );
+
+    // OBTENER DATO DE LA URL
+
+    const parametros = new URLSearchParams(window.location.search);
+    const datoInicial = parametros.get("dato");
+
+    if (datoInicial) {
+        document.getElementById("propuesta").value = datoInicial;
+    }
+
+    // REGISTRAR USUARIO
+
+    async function registrar() {
+        const email = document.getElementById("correo").value.trim();
+        const password = document.getElementById("contrasena").value;
+        const mensaje = document.getElementById("mensaje");
+
+        if (!email || password.length < 6) {
+            mensaje.textContent =
+                "Escribe un correo válido y una contraseña de al menos 6 caracteres.";
+            return;
+        }
+
+        mensaje.textContent = "Creando cuenta...";
+
+        const { data, error } = await supabaseClient.auth.signUp({
+            email: email,
+            password: password
+        });
+
+        if (error) {
+            mensaje.textContent = error.message;
+            return;
+        }
+
+        if (data.session) {
+            mensaje.textContent = "Cuenta creada correctamente.";
+            await actualizarPantalla();
+        } else {
+            mensaje.textContent =
+                "Cuenta creada. Revisa tu correo para confirmar el registro y después inicia sesión.";
+        }
+    }
+
+    // INICIAR SESIÓN
+
+    async function entrar() {
+        const email = document.getElementById("correo").value.trim();
+        const password = document.getElementById("contrasena").value;
+        const mensaje = document.getElementById("mensaje");
+
+        if (!email || !password) {
+            mensaje.textContent = "Completa tu correo y contraseña.";
+            return;
+        }
+
+        mensaje.textContent = "Iniciando sesión...";
+
+        const { error } = await supabaseClient.auth.signInWithPassword({
+            email: email,
+            password: password
+        });
+
+        if (error) {
+            mensaje.textContent = error.message;
+            return;
+        }
+
+        mensaje.textContent = "Sesión iniciada correctamente.";
+        await actualizarPantalla();
+    }
+
+    // GUARDAR PROPUESTA
+
+    async function guardarCampana() {
+        const propuesta = document.getElementById("propuesta").value.trim();
+        const mensaje = document.getElementById("mensajePanel");
+
+        if (!propuesta) {
+            mensaje.textContent = "Escribe una propuesta antes de guardar.";
+            return;
+        }
+
+        if (propuesta.length > 200) {
+            mensaje.textContent = "La propuesta no puede superar 200 caracteres.";
+            return;
+        }
+
+        const { data: usuarioData, error: usuarioError } =
+            await supabaseClient.auth.getUser();
+
+        if (usuarioError || !usuarioData.user) {
+            mensaje.textContent = "Debes iniciar sesión primero.";
+            return;
+        }
+
+        const { error } = await supabaseClient
+            .from("registros_t6")
+            .insert({
+                user_id: usuarioData.user.id,
+                contenido: propuesta
+            });
+
+        if (error) {
+            mensaje.textContent = "Error al guardar: " + error.message;
+            return;
+        }
+
+        mensaje.textContent = "¡Propuesta guardada correctamente!";
+        document.getElementById("propuesta").value = "";
+
+        await cargarCampanas();
+    }
+
+    // MOSTRAR PROPUESTAS GUARDADAS
+
+    async function cargarCampanas() {
+        const lista = document.getElementById("listaCampanas");
+
+        const { data, error } = await supabaseClient
+            .from("registros_t6")
+            .select("id, contenido, created_at")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            lista.textContent = "No se pudieron cargar las propuestas.";
+            return;
+        }
+
+        lista.innerHTML = "";
+
+        if (!data || data.length === 0) {
+            lista.innerHTML =
+                '<p class="mensaje">Todavía no tienes propuestas guardadas.</p>';
+            return;
+        }
+
+        data.forEach(function(campana) {
+            const elemento = document.createElement("div");
+            elemento.className = "campana";
+            elemento.textContent = campana.contenido;
+            lista.appendChild(elemento);
+        });
+    }
+
+    // ACTUALIZAR PANTALLA
+
+    async function actualizarPantalla() {
+        const { data } = await supabaseClient.auth.getSession();
+
+        const formulario = document.getElementById("formulario");
+        const panel = document.getElementById("panel");
+
+        if (data.session) {
+            formulario.classList.add("oculto");
+            panel.classList.remove("oculto");
+
+            await cargarCampanas();
+        } else {
+            formulario.classList.remove("oculto");
+            panel.classList.add("oculto");
+        }
+    }
+
+    // CERRAR SESIÓN
+
+    async function salir() {
+        const { error } = await supabaseClient.auth.signOut();
+
+        if (error) {
+            document.getElementById("mensajePanel").textContent =
+                error.message;
+            return;
+        }
+
+        document.getElementById("mensaje").textContent =
+            "Sesión cerrada correctamente.";
+
+        await actualizarPantalla();
+    }
+
+    // COMPROBAR SESIÓN AL ABRIR LA PÁGINA
+
+    actualizarPantalla();
+
+    supabaseClient.auth.onAuthStateChange(function(event, session) {
+        actualizarPantalla();
+    });
+
+</script>
+
+</body>
+</html>
