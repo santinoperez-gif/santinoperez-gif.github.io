@@ -1,4 +1,3 @@
-
 // Navegación de FOOD4FUTURE
 
 document.querySelectorAll('.menu a').forEach(enlace => {
